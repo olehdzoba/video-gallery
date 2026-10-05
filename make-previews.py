@@ -1,0 +1,95 @@
+import os
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+
+
+def make_preview(
+    input_video: str,
+    output_video: str,
+    fractions=(0.1, 0.3, 0.5, 0.7, 0.9),
+    clip_duration=3.0,
+):
+    # Get duration
+    probe = subprocess.run(
+        [
+            "ffprobe",
+            "-v", "error",
+            "-show_entries", "format=duration",
+            "-of", "json",
+            input_video,
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    duration = float(json.loads(probe.stdout)["format"]["duration"])
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmpdir = Path(tmpdir)
+
+        clips = []
+
+        for i, frac in enumerate(fractions):
+            center = duration * frac
+
+            # Try to center the sample around the target position
+            start = max(0, center - clip_duration / 2)
+
+            # Prevent running past the end
+            start = min(start, max(0, duration - clip_duration))
+
+            clip_path = tmpdir / f"clip_{i:02d}.mp4"
+
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-y",
+                    "-ss", f"{start:.3f}",
+                    "-i", input_video,
+                    "-t", str(clip_duration),
+                    "-c:v", "libx264",
+                    "-preset", "fast",
+                    "-crf", "18",
+                    "-an",  # remove audio
+                    "-movflags", "+faststart",
+                    str(clip_path),
+                ],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+
+            print("Saved clip", str(clip_path))
+            clips.append(clip_path)
+
+        concat_file = tmpdir / "concat.txt"
+        concat_file.write_text(
+            "".join(f"file '{c.as_posix()}'\n" for c in clips),
+            encoding="utf-8",
+        )
+
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-f", "concat",
+                "-safe", "0",
+                "-i", str(concat_file),
+                "-c", "copy",
+                output_video,
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        
+        print("Saved preview", output_video)
+        
+        
+videos = os.listdir("videos/")
+
+for video in videos:
+    make_preview("videos/" + video, "previews/" + video)

@@ -2,7 +2,7 @@ import os
 
 make_html = lambda video, preview, title: f"""
 <div class="item">
-    <video muted playsinline preload="metadata" data-full="videos/{video}">
+    <video muted playsinline loop preload="metadata" data-full="videos/{video}">
         <source src="previews/{preview}" type="video/mp4" />
     </video>
     <p>{title}</p>

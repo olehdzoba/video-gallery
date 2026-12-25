@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Video Gallery</title>
+
+    <style>
+      body {
+        margin: 16px;
+        font-family: sans-serif;
+      }
+
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+      }
+
+      .item video {
+        width: 100%;
+        display: block;
+        cursor: pointer;
+      }
+
+      .item p {
+        margin-top: 8px;
+        text-align: center;
+      }
+
+      .fullscreen {
+        position: absolute;
+        display: block;
+        visibility: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="gallery">{videos_html}</div>
+
+    <script>
+      let activeMobilePreview = null;
+
+      document.querySelectorAll(".item video").forEach((video) => {
+        let holdTimer;
+
+        function startPreview() {
+          video.currentTime = 0;
+          video.play().catch(() => {});
+        }
+
+        function stopPreview() {
+          video.pause();
+          video.currentTime = 0;
+        }
+
+        function openFullscreen() {
+          const fullVideo = document.createElement("video");
+          fullVideo.classList.add("fullscreen");
+          document.body.append(fullVideo);
+
+          fullVideo.src = video.dataset.full;
+          fullVideo.controls = true;
+
+          const onFullscreenExit = () => {
+            if (!document.fullscreenElement) {
+              fullVideo.remove();
+              document.removeEventListener("fullscreenchange", onFullscreenExit);
+            } else {
+              fullVideo.style.visibility = "visible";
+            }
+          };
+
+          document.addEventListener("fullscreenchange", onFullscreenExit);
+
+          if (fullVideo.requestFullscreen) {
+            fullVideo.requestFullscreen();
+            fullVideo.play().catch(() => {});
+          }
+        }
+
+        // Desktop hover
+        video.addEventListener("mouseenter", startPreview);
+        video.addEventListener("mouseleave", stopPreview);
+
+        video.addEventListener("contextmenu", (e) => e.preventDefault());
+
+        // Mobile touch-and-hold
+        video.addEventListener("touchstart", () => {
+          holdTimer = setTimeout(() => {
+            // Same video is already playing -> stop it
+            if (activeMobilePreview === video) {
+              stopPreview();
+              activeMobilePreview = null;
+              return;
+            }
+
+            // Another preview is playing -> stop it
+            if (activeMobilePreview) {
+              activeMobilePreview.pause();
+              activeMobilePreview.currentTime = 0;
+            }
+
+            startPreview();
+            activeMobilePreview = video;
+          }, 200);
+        });
+
+        video.addEventListener("touchend", () => {
+          clearTimeout(holdTimer);
+        });
+
+        video.addEventListener("touchcancel", () => {
+          clearTimeout(holdTimer);
+        });
+
+        video.addEventListener("click", () => {
+          stopPreview();
+
+          if (activeMobilePreview === video) {
+            activeMobilePreview = null;
+          }
+
+          openFullscreen();
+        });
+      });
+    </script>
+  </body>
+</html>

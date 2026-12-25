@@ -1,9 +1,12 @@
 import os
+import sys
 import json
 import subprocess
 import tempfile
 from pathlib import Path
 
+VIDEOS_DIR = "videos/"
+PREVIEWS_DIR = "previews/"
 
 def make_preview(
     input_video: str,
@@ -88,8 +91,19 @@ def make_preview(
         
         print("Saved preview", output_video)
         
-        
-videos = os.listdir("videos/")
 
-for video in videos:
-    make_preview("videos/" + video, "previews/" + video)
+if __name__ == "__main__":
+    videos = os.listdir(VIDEOS_DIR)
+
+    # sync-mode is default if no arguments are passed
+    # so the program will only create previews for missing videos
+    sync = "--all" not in sys.argv
+
+    for video in videos:
+        infile = os.path.join(VIDEOS_DIR, video)
+        outfile = os.path.join(PREVIEWS_DIR, video)
+        
+        if sync and os.path.exists(outfile): 
+            continue
+        
+        make_preview(infile, outfile)

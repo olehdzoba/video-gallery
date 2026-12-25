@@ -14,6 +14,10 @@ def make_preview(
     fractions=(0.1, 0.3, 0.5, 0.7, 0.9),
     clip_duration=3.0,
 ):
+    if not input_video.endswith(".mp4"): 
+        print("Only .mp4 were tested, skipping", input_video)
+        return
+    
     # Get duration
     probe = subprocess.run(
         [

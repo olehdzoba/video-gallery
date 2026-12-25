@@ -30,6 +30,21 @@ def make_preview(
 
     duration = float(json.loads(probe.stdout)["format"]["duration"])
 
+    if duration <= len(fractions) * clip_duration:
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-i", input_video,
+                "-c:v", "libx264", "-preset", "fast", "-crf", "18",
+                "-an", "-movflags", "+faststart",
+                output_video,
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        print("Saved preview", output_video)
+        return
+
     with tempfile.TemporaryDirectory() as tmpdir:
         tmpdir = Path(tmpdir)
 
